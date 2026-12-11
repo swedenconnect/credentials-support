@@ -70,10 +70,10 @@
 
     <bc.version>1.87</bc.version>
 
-    <spring.version>7.0.10</spring.version>
-    <spring.boot.version>4.1.2</spring.boot.version>
-    <nimbus.version>10.10</nimbus.version>
-    <opensaml.version>5.2.3</opensaml.version>
+    <spring.version>7.1.0</spring.version>
+    <spring.boot.version>4.2.0</spring.boot.version>
+    <nimbus.version>10.11</nimbus.version>
+    <opensaml.version>5.3.0</opensaml.version>
     <slf4j.version>2.0.20</slf4j.version>
 
   </properties>
@@ -142,7 +142,7 @@
       <dependency>
         <groupId>org.apache.httpcomponents.core5</groupId>
         <artifactId>httpcore5</artifactId>
-        <version>5.5</version>
+        <version>5.5.1</version>
       </dependency>
 
       <dependency>
@@ -179,7 +179,7 @@
     <dependency>
       <groupId>org.mockito</groupId>
       <artifactId>mockito-core</artifactId>
-      <version>5.24.0</version>
+      <version>5.25.0</version>
       <scope>test</scope>
     </dependency>
 
