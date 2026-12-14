@@ -98,7 +98,7 @@ public class JwkCredentialCollection {
   }
 
   /**
-   * Gets the JWK Set to publish, holding the public JWKs of the credentials that are active or not yet active. See
+   * Gets the JWK Set to publish, holding the public JWKs of the credentials given by
    * {@link PkiCredentialCollection#getCredentialsToPublish()}.
    *
    * @return a {@link JWKSet}

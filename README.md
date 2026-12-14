@@ -526,7 +526,7 @@ This makes it possible to handle key rollover, where a new key is published befo
 
 - `getNoLongerActiveCredentials()` - The credentials that are no longer active, including revoked credentials.
 
-- `getCredentialsToPublish()` - The credentials that are active or not yet active.
+- `getCredentialsToPublish()` - The credentials to publish, for example in SAML metadata or a JWK Set. These are the active credentials, and the credentials that are not yet active, except those with the usage `encryption`. An encryption credential is not published before it is active, since a peer could then encrypt for a key that is not yet used for decryption. Credentials with the usage `metadata-signing` are never published.
 
 The method `getCredentialForSigning()` first looks among the active credentials with the usage `signing`, and if none is found, among the active credentials with no usage. If several credentials match, the one with the latest `active-from` is returned. A credential without `active-from` counts as the oldest. So, to roll over to a new signing key, add it with an `active-from` time, and it takes over at that time.
 
@@ -1129,7 +1129,7 @@ The JWK `nbf` property is set from the `active-from` metadata property, if set, 
 
 The [JwkCredentialCollection](https://github.com/swedenconnect/credentials-support/blob/main/nimbus/src/main/java/se/swedenconnect/security/credential/nimbus/JwkCredentialCollection.java) class wraps a [PkiCredentialCollection](#pki-credential-collection) and offers:
 
-- `getJwkSet()` - The JWK Set to publish, holding the public JWKs of the credentials that are active or not yet active.
+- `getJwkSet()` - The JWK Set to publish, holding the public JWKs of the credentials given by `getCredentialsToPublish()`.
 
 - `getNoLongerActiveJwkSet()` - The JWK Set holding the public JWKs of the credentials that are no longer active, for applications that publish keys they used before.
 
