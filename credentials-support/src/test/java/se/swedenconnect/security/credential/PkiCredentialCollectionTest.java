@@ -330,6 +330,41 @@ public class PkiCredentialCollectionTest {
   }
 
   @Test
+  void testCredentialsToPublish() {
+    final Instant t1 = Instant.parse("2026-01-01T00:00:00Z");
+    final Instant t2 = Instant.parse("2026-06-01T00:00:00Z");
+
+    final PkiCredential signingNext = this.getCredential("rsa");
+    signingNext.getMetadata().setUsage(PkiCredential.Metadata.USAGE_SIGNING);
+    signingNext.getMetadata().setActiveFrom(t2);
+    final PkiCredential noUsageNext = this.getCredential("rsa2");
+    noUsageNext.getMetadata().setActiveFrom(t2);
+    final PkiCredential encryption = this.getCredential("ec");
+    encryption.getMetadata().setUsage(PkiCredential.Metadata.USAGE_ENCRYPTION);
+    final PkiCredential encryptionNext = this.getCredential("ec2");
+    encryptionNext.getMetadata().setUsage(PkiCredential.Metadata.USAGE_ENCRYPTION);
+    encryptionNext.getMetadata().setActiveFrom(t2);
+    final PkiCredential metadataSigning = this.getCredential("rsa");
+    metadataSigning.getMetadata().setUsage(PkiCredential.Metadata.USAGE_METADATA_SIGNING);
+    final PkiCredential otherNext = this.getCredential("rsa2");
+    otherNext.getMetadata().setUsage("other");
+    otherNext.getMetadata().setActiveFrom(t2);
+
+    final AtomicReference<Instant> now = new AtomicReference<>(t1);
+    final PkiCredentialCollection collection = new PkiCredentialCollection(
+        List.of(signingNext, noUsageNext, encryption, encryptionNext, metadataSigning, otherNext), this.clock(now));
+
+    // A not yet active encryption credential, and a metadata signing credential, are not published ...
+    Assertions.assertEquals(List.of(signingNext, noUsageNext, encryption, otherNext),
+        collection.getCredentialsToPublish());
+
+    // Once active, the encryption credential is published ...
+    now.set(t2);
+    Assertions.assertEquals(List.of(signingNext, noUsageNext, encryption, encryptionNext, otherNext),
+        collection.getCredentialsToPublish());
+  }
+
+  @Test
   void testLifecycleGroups() {
     final Instant t1 = Instant.parse("2026-01-01T00:00:00Z");
     final Instant t2 = Instant.parse("2026-06-01T00:00:00Z");

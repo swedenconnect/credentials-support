@@ -32,8 +32,8 @@ import java.util.function.Predicate;
 /**
  * A collection of {@link PkiCredential} instances.
  * <p>
- * This class may be used as a bean for a system that uses several different keys, for example a SAML IdP that has a
- * signature key, an encryption key and possibly other keys. By using the predefined {@link Predicate}s, a credential
+ * This class may be used as a bean for a system that uses several different keys, for example, a SAML IdP that has a
+ * signature key, an encryption key, and possibly other keys. By using the predefined {@link Predicate}s, a credential
  * having the desired properties can be located.
  * </p>
  * <p>
@@ -193,15 +193,31 @@ public class PkiCredentialCollection {
   }
 
   /**
-   * Gets the credentials to publish, that is, the credentials that are active or not yet active at the current time of
-   * the collection's clock.
+   * Gets the credentials to publish at the current time of the collection's clock. These are the credentials that are
+   * active, and the credentials that are not yet active, except those with the usage
+   * {@link PkiCredential.Metadata#USAGE_ENCRYPTION}. An encryption credential is not published before it is active,
+   * since a peer could then encrypt for a key not yet used for decryption. Credentials with the usage
+   * {@link PkiCredential.Metadata#USAGE_METADATA_SIGNING} are never published.
    *
    * @return an unmodifiable list of credentials to publish (may be empty)
    */
   @Nonnull
   public List<PkiCredential> getCredentialsToPublish() {
     final Instant now = this.clock.instant();
-    return this.getCredentials(isActiveAt(now).or(isNotYetActiveAt(now)));
+    final Predicate<PkiCredential> metadataSigning = usage(PkiCredential.Metadata.USAGE_METADATA_SIGNING);
+    final Predicate<PkiCredential> active = isActiveAt(now);
+    final Predicate<PkiCredential> notYetActive = isNotYetActiveAt(now);
+
+    return this.getCredentials(c -> {
+      if (metadataSigning.test(c)) {
+        return false;
+      }
+      if (active.test(c)) {
+        return true;
+      }
+      // An encryption credential is not published before it is active ...
+      return notYetActive.test(c) && !encryptionUsage.test(c);
+    });
   }
 
   /**
