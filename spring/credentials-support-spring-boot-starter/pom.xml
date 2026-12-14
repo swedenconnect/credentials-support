@@ -30,38 +30,6 @@
 
   <name>Sweden Connect :: Credentials Support :: Spring Boot Starter</name>
   <description>Sweden Connect Credentials Spring Boot Starter</description>
-  <url>https://github.com/swedenconnect/credentials-support</url>
-
-  <licenses>
-    <license>
-      <name>The Apache Software License, Version 2.0</name>
-      <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
-      <distribution>repo</distribution>
-    </license>
-  </licenses>
-
-  <scm>
-    <connection>scm:https://github.com/swedenconnect/credentials-support.git</connection>
-    <developerConnection>scm:https://github.com/swedenconnect/credentials-support.git</developerConnection>
-    <url>https://github.com/swedenconnect/credentials-support/tree/main</url>
-  </scm>
-
-  <developers>
-    <developer>
-      <name>Martin Lindström</name>
-      <email>martin@idsec.se</email>
-      <organization>IDsec Solutions AB</organization>
-      <organizationUrl>https://www.idsec.se</organizationUrl>
-    </developer>
-  </developers>
-
-  <organization>
-    <name>Sweden Connect</name>
-    <url>https://swedenconnect.se</url>
-  </organization>
-
-  <properties>
-  </properties>
 
   <dependencyManagement>
     <dependencies>

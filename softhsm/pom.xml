@@ -44,8 +44,8 @@
   </licenses>
 
   <scm>
-    <connection>scm:https://github.com/swedenconnect/credentials-support.git</connection>
-    <developerConnection>scm:https://github.com/swedenconnect/credentials-support.git</developerConnection>
+    <connection>scm:git:https://github.com/swedenconnect/credentials-support.git</connection>
+    <developerConnection>scm:git:https://github.com/swedenconnect/credentials-support.git</developerConnection>
     <url>https://github.com/swedenconnect/credentials-support/tree/main</url>
   </scm>
 
