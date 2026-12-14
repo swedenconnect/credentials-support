@@ -34,8 +34,11 @@ import java.security.Signature;
 import java.security.interfaces.ECPublicKey;
 import java.security.interfaces.RSAPublicKey;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
@@ -86,13 +89,13 @@ public class DefaultCredentialTestFunction implements Function<ReloadablePkiCred
         this.testDecrypt(credential);
       }
       else {
-        // We don't know. First test signing, and if we get a CKR_KEY_TYPE_INCONSISTENT error, try decryption.
+        // We don't know. First test signing, and if the key can not be used for signing, try decryption.
         try {
           this.testSign(credential);
           this.usageCache.put(credential.getName(), PkiCredential.Metadata.USAGE_SIGNING);
         }
         catch (final Exception err) {
-          if (err.getMessage() != null && err.getMessage().contains("CKR_KEY_TYPE_INCONSISTENT")) {
+          if (isKeyNotForSigning(err)) {
             this.usageCache.put(credential.getName(), PkiCredential.Metadata.USAGE_ENCRYPTION);
             this.testDecrypt(credential);
           }
@@ -110,6 +113,26 @@ public class DefaultCredentialTestFunction implements Function<ReloadablePkiCred
 
     log.trace("Test of credential '{}' was successful", credential.getName());
     return null;
+  }
+
+  /**
+   * Tells whether an error from the signing test means that the key can not be used for signing, that is, if the
+   * PKCS#11 return code {@code CKR_KEY_FUNCTION_NOT_PERMITTED} or {@code CKR_KEY_TYPE_INCONSISTENT} is found. The whole
+   * cause chain is searched, since the SunPKCS11 provider wraps the PKCS#11 error in a {@code ProviderException}.
+   *
+   * @param error the error from the signing test
+   * @return {@code true} if the key can not be used for signing, and {@code false} otherwise
+   */
+  private static boolean isKeyNotForSigning(final Exception error) {
+    final Set<Throwable> visited = Collections.newSetFromMap(new IdentityHashMap<>());
+    for (Throwable t = error; t != null && visited.add(t); t = t.getCause()) {
+      final String message = t.getMessage();
+      if (message != null
+          && (message.contains("CKR_KEY_FUNCTION_NOT_PERMITTED") || message.contains("CKR_KEY_TYPE_INCONSISTENT"))) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /**
