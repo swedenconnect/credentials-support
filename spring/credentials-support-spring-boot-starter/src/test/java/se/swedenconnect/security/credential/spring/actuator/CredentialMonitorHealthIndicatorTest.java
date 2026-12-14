@@ -225,4 +225,28 @@ class CredentialMonitorHealthIndicatorTest {
     assertEquals(MonitorStatus.OK, creds.get(1).getTestResult());
   }
 
+  @Test
+  void testMonitorErrorWithoutMessage() {
+    final DefaultCredentialMonitorBeanTest.TestFunction tf1 = new DefaultCredentialMonitorBeanTest.TestFunction();
+    tf1.setError(new SecurityException(), false);
+    final DefaultCredentialMonitorBeanTest.TestCredential cred =
+        new DefaultCredentialMonitorBeanTest.TestCredential("1");
+    cred.setTestFunction(tf1);
+
+    final DefaultCredentialMonitorBeanTest.TestFunction tf2 = new DefaultCredentialMonitorBeanTest.TestFunction();
+    final DefaultCredentialMonitorBeanTest.TestCredential cred2 =
+        new DefaultCredentialMonitorBeanTest.TestCredential("2");
+    cred2.setTestFunction(tf2);
+
+    final CredentialMonitorHealthIndicator indicator = new CredentialMonitorHealthIndicator(List.of(cred, cred2));
+    final Health health = indicator.health();
+
+    assertEquals(Status.DOWN, health.getStatus());
+    final List<MonitorStatus> creds = (List<MonitorStatus>) health.getDetails().get("credentials");
+    assertEquals(2, creds.size());
+    assertEquals(SecurityException.class.getName(), creds.get(0).getTestError());
+    assertEquals(SecurityException.class.getName(), creds.get(0).getReloadError());
+    assertEquals(MonitorStatus.OK, creds.get(1).getTestResult());
+  }
+
 }
