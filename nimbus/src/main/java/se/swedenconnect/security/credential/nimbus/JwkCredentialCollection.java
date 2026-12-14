@@ -26,6 +26,8 @@ import com.nimbusds.jose.crypto.RSASSASigner;
 import com.nimbusds.jose.jwk.Curve;
 import com.nimbusds.jose.jwk.JWK;
 import com.nimbusds.jose.jwk.JWKSet;
+import com.nimbusds.jose.jwk.KeyOperation;
+import com.nimbusds.jose.jwk.KeyUse;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
 import jakarta.annotation.Nonnull;
@@ -48,6 +50,10 @@ import java.util.function.Predicate;
  * The JWS algorithm for a credential is given by the {@value JwkMetadataProperties#JOSE_ALGORITHM_PROPERTY} metadata
  * property. If this is not set, the algorithm is given by the key type: {@code RS256} for RSA, and the {@code ES}
  * algorithm of the curve for EC.
+ * </p>
+ * <p>
+ * A credential whose JWK has a {@code use} other than {@code sig}, or {@code key_ops} without {@code sign}, is never
+ * used for signing.
  * </p>
  *
  * @author Martin Lindström
@@ -167,13 +173,15 @@ public class JwkCredentialCollection {
 
     final PkiCredential credential;
     final JWSAlgorithm algorithm;
+    // The JWK check is made last, since it creates a JWK for the credential ...
     if (allowedAlgorithms == null) {
-      credential = this.collection.getCredentialForSigning(c -> getAlgorithm(c) != null);
+      credential = this.collection.getCredentialForSigning(
+          c -> getAlgorithm(c) != null && this.jwkAllowsSigning(c));
       algorithm = credential != null ? getAlgorithm(credential) : null;
     }
     else {
       credential = this.collection.getCredentialForSigning(
-          c -> allowedAlgorithms.stream().anyMatch(a -> supportsAlgorithm(a).test(c)));
+          c -> allowedAlgorithms.stream().anyMatch(a -> supportsAlgorithm(a).test(c)) && this.jwkAllowsSigning(c));
       algorithm = credential != null
           ? allowedAlgorithms.stream().filter(a -> supportsAlgorithm(a).test(credential)).findFirst().orElse(null)
           : null;
@@ -217,6 +225,19 @@ public class JwkCredentialCollection {
       }
       return supportsKeyType(algorithm, c.getPublicKey());
     };
+  }
+
+  /**
+   * Tells whether the JWK for the credential allows the credential to be used for signing, meaning that its {@code use}
+   * is {@code sig} or not set, and that its {@code key_ops} contains {@code sign} or is not set.
+   *
+   * @param credential the credential
+   * @return {@code true} if the credential may be used for signing, and {@code false} otherwise
+   */
+  private boolean jwkAllowsSigning(@Nonnull final PkiCredential credential) {
+    final JWK jwk = credential.transform(this.jwkFunction);
+    return (jwk.getKeyUse() == null || KeyUse.SIGNATURE.equals(jwk.getKeyUse()))
+        && (jwk.getKeyOperations() == null || jwk.getKeyOperations().contains(KeyOperation.SIGN));
   }
 
   /**

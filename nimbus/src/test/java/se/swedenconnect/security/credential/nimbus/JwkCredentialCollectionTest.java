@@ -172,6 +172,43 @@ class JwkCredentialCollectionTest {
   }
 
   @Test
+  void testSignSkipsKeysWhoseJwkDoesNotAllowSigning() throws Exception {
+    final PkiCredential enc = this.credential("test1", "enc");
+    enc.getMetadata().setActiveFrom(NOW.minusSeconds(10));
+    // Set as by the configuration metadata map, which does not set the usage ...
+    enc.getMetadata().getProperties().put(JwkMetadataProperties.KEY_USE_PROPERTY, "enc");
+
+    final PkiCredential encOps = this.credential("test3", "enc-ops");
+    encOps.getMetadata().setActiveFrom(NOW.minusSeconds(20));
+    encOps.getMetadata().getProperties().put(JwkMetadataProperties.KEY_OPS_PROPERTY, "encrypt,wrapKey");
+
+    final PkiCredential sig = this.credential("test1", "sig");
+    sig.getMetadata().setActiveFrom(NOW.minusSeconds(100));
+
+    final JwkCredentialCollection jwks = this.collection(enc, encOps, sig);
+    assertEquals("sig", jwks.sign(this.claims(), null).getHeader().getKeyID());
+    assertEquals("sig", jwks.sign(this.claims(), null, List.of(JWSAlgorithm.RS256)).getHeader().getKeyID());
+
+    // A key with use=sig or key_ops containing sign may be used ...
+    enc.getMetadata().getProperties().put(JwkMetadataProperties.KEY_USE_PROPERTY, "sig");
+    encOps.getMetadata().getProperties().put(JwkMetadataProperties.KEY_OPS_PROPERTY, "sign,verify");
+    assertEquals("enc", jwks.sign(this.claims(), null).getHeader().getKeyID());
+    enc.getMetadata().setActiveTo(NOW.minusSeconds(1));
+    assertEquals("enc-ops", jwks.sign(this.claims(), null).getHeader().getKeyID());
+
+    // An explicit key use takes precedence over the usage ...
+    final PkiCredential signingUsage = this.credential("test4", "signing-usage");
+    signingUsage.getMetadata().setUsage(PkiCredential.Metadata.USAGE_SIGNING);
+    signingUsage.getMetadata().getProperties().put(JwkMetadataProperties.KEY_USE_PROPERTY, "enc");
+    assertEquals("sig", this.collection(signingUsage, sig).sign(this.claims(), null).getHeader().getKeyID());
+
+    // No signing key at all ...
+    final PkiCredential onlyEnc = this.credential("test4", "only-enc");
+    onlyEnc.getMetadata().getProperties().put(JwkMetadataProperties.KEY_USE_PROPERTY, "enc");
+    assertThrows(JOSEException.class, () -> this.collection(onlyEnc).sign(this.claims(), null));
+  }
+
+  @Test
   void testSupportsAlgorithm() throws Exception {
     final PkiCredential rsa = this.credential("test1", "rsa");
     final PkiCredential ec = this.credential("test4", "ec");
