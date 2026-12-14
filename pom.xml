@@ -15,7 +15,8 @@
   ~ limitations under the License.
   -->
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd"
+         child.project.url.inherit.append.path="false">
 
   <modelVersion>4.0.0</modelVersion>
 
@@ -36,9 +37,11 @@
     </license>
   </licenses>
 
-  <scm>
-    <connection>scm:https://github.com/swedenconnect/credentials-support.git</connection>
-    <developerConnection>scm:https://github.com/swedenconnect/credentials-support.git</developerConnection>
+  <scm child.scm.connection.inherit.append.path="false"
+       child.scm.developerConnection.inherit.append.path="false"
+       child.scm.url.inherit.append.path="false">
+    <connection>scm:git:https://github.com/swedenconnect/credentials-support.git</connection>
+    <developerConnection>scm:git:https://github.com/swedenconnect/credentials-support.git</developerConnection>
     <url>https://github.com/swedenconnect/credentials-support/tree/main</url>
   </scm>
 
@@ -46,13 +49,6 @@
     <developer>
       <name>Martin Lindström</name>
       <email>martin@idsec.se</email>
-      <organization>IDsec Solutions AB</organization>
-      <organizationUrl>https://www.idsec.se</organizationUrl>
-    </developer>
-
-    <developer>
-      <name>Stefan Santesson</name>
-      <email>stefan@idsec.se</email>
       <organization>IDsec Solutions AB</organization>
       <organizationUrl>https://www.idsec.se</organizationUrl>
     </developer>
@@ -72,7 +68,7 @@
 
     <spring.version>7.1.0</spring.version>
     <spring.boot.version>4.2.0</spring.boot.version>
-    <nimbus.version>10.11</nimbus.version>
+    <nimbus.version>10.11.1</nimbus.version>
     <opensaml.version>5.3.0</opensaml.version>
     <slf4j.version>2.0.20</slf4j.version>
 
@@ -350,8 +346,11 @@
                   <goal>jar</goal>
                 </goals>
               </execution>
+              <!-- Runs in the root only, and writes the API documentation of all modules to target/reports/apidocs -->
               <execution>
                 <id>aggregate</id>
+                <phase>package</phase>
+                <inherited>false</inherited>
                 <goals>
                   <goal>aggregate</goal>
                 </goals>
