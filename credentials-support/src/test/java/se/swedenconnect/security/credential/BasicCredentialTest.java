@@ -28,6 +28,7 @@ import java.time.Instant;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -114,6 +115,10 @@ class BasicCredentialTest {
   void testDefaultNamePubKeySet() {
     final BasicCredential cred = new BasicCredential(this.cert.getPublicKey(), this.privateKey);
     assertTrue(cred.getName().startsWith("RSA-"));
+
+    // The default name does not change, but differs between credentials ...
+    assertEquals(cred.getName(), cred.getName());
+    assertNotEquals(cred.getName(), new BasicCredential(this.cert.getPublicKey(), this.privateKey).getName());
   }
 
   @Test

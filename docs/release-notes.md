@@ -30,6 +30,8 @@
 
 - [DefaultCredentialTestFunction](https://github.com/swedenconnect/credentials-support/blob/main/credentials-support/src/main/java/se/swedenconnect/security/credential/monitoring/DefaultCredentialTestFunction.java) did not fall back to a decryption test for an HSM key without `usage` that is not allowed to sign, so such a key was always reported as failing and reloaded by the monitor. Such keys are now tested by decryption. See [#139](https://github.com/swedenconnect/credentials-support/issues/139).
 
+- A [BasicCredential](https://github.com/swedenconnect/credentials-support/blob/main/credentials-support/src/main/java/se/swedenconnect/security/credential/BasicCredential.java) without a certificate and without an assigned name got a new name each time `getName()` was called. The name is now created once for the credential. See [#142](https://github.com/swedenconnect/credentials-support/issues/142).
+
 ### 2.3.0
 
 **Date:** 2026-10-30
