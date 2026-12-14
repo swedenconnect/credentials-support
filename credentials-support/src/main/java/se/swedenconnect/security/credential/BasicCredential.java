@@ -46,6 +46,9 @@ public class BasicCredential extends AbstractPkiCredential {
   /** The certificates. */
   private final List<X509Certificate> certificates;
 
+  /** Used in the default name if there is no certificate, so that the name stays the same for the credential. */
+  private final UUID id = UUID.randomUUID();
+
   /**
    * Constructor accepting a {@link KeyPair}.
    *
@@ -120,14 +123,15 @@ public class BasicCredential extends AbstractPkiCredential {
   }
 
   /**
-   * Gets the certificate serial number, and if no certificate is available a UUID is used.
+   * Gets the certificate serial number. If no certificate is available, the key algorithm and a UUID are used. The UUID
+   * is created once for the credential, so the default name does not change.
    */
   @Override
   @Nonnull
   protected String getDefaultName() {
     return Optional.ofNullable(this.getCertificate())
         .map(c -> c.getSerialNumber().toString(10))
-        .orElseGet(() -> "%s-%s".formatted(this.getPublicKey().getAlgorithm(), UUID.randomUUID()));
+        .orElseGet(() -> "%s-%s".formatted(this.getPublicKey().getAlgorithm(), this.id));
   }
 
 }
