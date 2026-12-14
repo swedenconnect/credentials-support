@@ -82,13 +82,13 @@ public class CredentialMonitorHealthIndicator implements HealthIndicator {
         c -> this.onSuccessfulCredentialTestEvent(new SuccessfulCredentialTestEvent(c.getName())));
     this.monitor.setFailureCallback((cred, ex) -> {
       this.onFailedCredentialTestEvent(
-          new FailedCredentialTestEvent(cred.getName(), ex.getMessage(), ex.getClass().getName()));
+          new FailedCredentialTestEvent(cred.getName(), getErrorMessage(ex), ex.getClass().getName()));
       return true;
     });
     this.monitor.setReloadSuccessCallback(
         c -> this.onSuccessfulCredentialReloadEvent(new SuccessfulCredentialReloadEvent(c.getName())));
     this.monitor.setReloadFailureCallback((cred, ex) -> this.onFailedCredentialReloadEvent(
-        new FailedCredentialReloadEvent(cred.getName(), ex.getMessage(), ex.getClass().getName())));
+        new FailedCredentialReloadEvent(cred.getName(), getErrorMessage(ex), ex.getClass().getName())));
   }
 
   /**
@@ -560,6 +560,17 @@ public class CredentialMonitorHealthIndicator implements HealthIndicator {
       }
     }
 
+  }
+
+  /**
+   * Gets the message of an exception, or the name of the exception class if it has no message.
+   *
+   * @param ex the exception
+   * @return the error message
+   */
+  @Nonnull
+  private static String getErrorMessage(@Nonnull final Exception ex) {
+    return Optional.ofNullable(ex.getMessage()).orElseGet(() -> ex.getClass().getName());
   }
 
 }

@@ -25,6 +25,8 @@ import se.swedenconnect.security.credential.spring.monitoring.events.FailedCrede
 import se.swedenconnect.security.credential.spring.monitoring.events.SuccessfulCredentialReloadEvent;
 import se.swedenconnect.security.credential.spring.monitoring.events.SuccessfulCredentialTestEvent;
 
+import java.security.SignatureException;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -74,6 +76,21 @@ class CredentialMonitoringCallbacksTest {
   }
 
   @Test
+  void testTestFailureCallbackNoMessage() {
+    final Publisher publisher = new Publisher();
+    final CredentialMonitoringCallbacks callbacks = new CredentialMonitoringCallbacks(publisher);
+
+    final ReloadablePkiCredential credential = Mockito.mock(ReloadablePkiCredential.class);
+    Mockito.when(credential.getName()).thenReturn("name");
+
+    callbacks.getTestFailureCallback().apply(credential, new SignatureException());
+
+    final FailedCredentialTestEvent event = (FailedCredentialTestEvent) publisher.getLatestEvent();
+    assertEquals(SignatureException.class.getName(), event.getError());
+    assertEquals(SignatureException.class.getName(), event.getException());
+  }
+
+  @Test
   void testReloadSuccessCallback() {
     final Publisher publisher = new Publisher();
     final CredentialMonitoringCallbacks callbacks = new CredentialMonitoringCallbacks(publisher);
@@ -107,6 +124,21 @@ class CredentialMonitoringCallbacksTest {
     assertEquals("name", ((FailedCredentialReloadEvent) event).getCredentialName());
     assertEquals("error", ((FailedCredentialReloadEvent) event).getError());
     assertEquals(SecurityException.class.getName(), ((FailedCredentialReloadEvent) event).getException());
+  }
+
+  @Test
+  void testReloadFailureCallbackNoMessage() {
+    final Publisher publisher = new Publisher();
+    final CredentialMonitoringCallbacks callbacks = new CredentialMonitoringCallbacks(publisher);
+
+    final ReloadablePkiCredential credential = Mockito.mock(ReloadablePkiCredential.class);
+    Mockito.when(credential.getName()).thenReturn("name");
+
+    callbacks.getReloadFailureCallback().accept(credential, new SignatureException());
+
+    final FailedCredentialReloadEvent event = (FailedCredentialReloadEvent) publisher.getLatestEvent();
+    assertEquals(SignatureException.class.getName(), event.getError());
+    assertEquals(SignatureException.class.getName(), event.getException());
   }
 
   private static class Publisher implements ApplicationEventPublisher {
