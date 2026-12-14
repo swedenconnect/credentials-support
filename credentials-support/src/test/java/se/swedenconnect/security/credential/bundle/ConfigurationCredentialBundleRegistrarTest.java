@@ -16,15 +16,21 @@
 package se.swedenconnect.security.credential.bundle;
 
 import org.junit.jupiter.api.Test;
+import se.swedenconnect.security.credential.KeyStoreCredential;
+import se.swedenconnect.security.credential.KeyStoreCredentialTest;
 import se.swedenconnect.security.credential.config.DefaultConfigurationResourceLoader;
 import se.swedenconnect.security.credential.config.properties.CredentialBundlesConfigurationProperties;
 import se.swedenconnect.security.credential.config.properties.PemCredentialConfigurationProperties;
 import se.swedenconnect.security.credential.config.properties.StoreConfigurationProperties;
 import se.swedenconnect.security.credential.config.properties.StoreCredentialConfigurationProperties;
+import se.swedenconnect.security.credential.pkcs11.MockSunPkcs11Provider;
+import se.swedenconnect.security.credential.pkcs11.Pkcs11CredentialTest;
 
 import java.security.KeyStoreException;
 import java.util.HashMap;
+import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -83,6 +89,48 @@ class ConfigurationCredentialBundleRegistrarTest {
     assertThrows(NoSuchKeyStoreException.class, () -> bundles.getKeyStore("ks2"));
     assertNotNull(bundles.getKeyStoreProvider().apply("ks"));
     assertNull(bundles.getKeyStoreProvider().apply("ks2"));
+  }
+
+  @Test
+  void testDestroyDoesNotAffectOtherCredentialsOnSamePkcs11KeyStore() throws Exception {
+    KeyStoreCredentialTest.initPkcs11Mock();
+    try {
+      final CredentialBundlesConfigurationProperties configuration = new CredentialBundlesConfigurationProperties();
+
+      configuration.setKeystore(new HashMap<>());
+      final StoreConfigurationProperties storeConf = new StoreConfigurationProperties();
+      storeConf.setType("PKCS11");
+      storeConf.setProvider(MockSunPkcs11Provider.PROVIDER_BASE_NAME);
+      storeConf.setPassword("secret");
+      storeConf.setPkcs11(new StoreConfigurationProperties.Pkcs11ConfigurationProperties());
+      storeConf.getPkcs11().setConfigurationFile(Pkcs11CredentialTest.getAbsolutePath("cfg1.txt"));
+      configuration.getKeystore().put("p11", storeConf);
+
+      configuration.setJks(new HashMap<>());
+      for (final String id : List.of("cred1", "cred2")) {
+        final StoreCredentialConfigurationProperties jksConf = new StoreCredentialConfigurationProperties();
+        jksConf.setStoreReference("p11");
+        jksConf.setKey(new StoreCredentialConfigurationProperties.KeyConfigurationProperties());
+        jksConf.getKey().setAlias("test");
+        jksConf.getKey().setKeyPassword("secret");
+        configuration.getJks().put(id, jksConf);
+      }
+
+      final CredentialBundleRegistry registry = new DefaultCredentialBundleRegistry();
+      new ConfigurationCredentialBundleRegistrar(configuration, new DefaultConfigurationResourceLoader())
+          .register(registry);
+
+      final KeyStoreCredential cred1 = (KeyStoreCredential) ((CredentialBundles) registry).getCredential("cred1");
+      final KeyStoreCredential cred2 = (KeyStoreCredential) ((CredentialBundles) registry).getCredential("cred2");
+
+      cred1.destroy();
+
+      // The reloader of cred2 must still hold the PIN ...
+      assertDoesNotThrow(cred2::reload);
+    }
+    finally {
+      KeyStoreCredentialTest.cleanupPkcs11Mock();
+    }
   }
 
   @Test
