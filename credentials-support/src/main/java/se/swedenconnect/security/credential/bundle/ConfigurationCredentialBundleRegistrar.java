@@ -39,6 +39,8 @@ import java.security.cert.CertificateException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
  * A {@link CredentialBundleRegistrar} implementation that registers credentials and key stores based on a configuration
@@ -107,7 +109,8 @@ public class ConfigurationCredentialBundleRegistrar implements CredentialBundleR
     // We keep a local map for all key stores loaded since credentials may reference key stores later ...
     //
     final Map<String, KeyStore> keyStoreMap = new HashMap<>();
-    final Map<String, KeyStoreReloader> keyStoreReloaderMap = new HashMap<>();
+    // A new reloader is created for each credential, since a credential destroys its reloader when it is destroyed ...
+    final Map<String, Supplier<KeyStoreReloader>> keyStoreReloaderMap = new HashMap<>();
     this.configuration.keystore().ifPresent(map -> map.forEach((key, value) -> {
       log.debug("Loading key store for entry '{}' ...", key);
       try {
@@ -116,10 +119,10 @@ public class ConfigurationCredentialBundleRegistrar implements CredentialBundleR
         registry.registerKeyStore(key, keyStore);
         keyStoreMap.put(key, keyStore);
         if (KeyStoreFactory.PKCS11_KEYSTORE_TYPE.equalsIgnoreCase(keyStore.getType())) {
-          keyStoreReloaderMap.put(key, new Pkcs11KeyStoreReloader(value.password().toCharArray()));
+          keyStoreReloaderMap.put(key, () -> new Pkcs11KeyStoreReloader(value.password().toCharArray()));
         }
         else {
-          keyStoreReloaderMap.put(key,
+          keyStoreReloaderMap.put(key, () ->
               new FileBasedKeyStoreReloader(value.location().orElse(null), value.password(), this.resourceLoader));
         }
       }
@@ -150,7 +153,7 @@ public class ConfigurationCredentialBundleRegistrar implements CredentialBundleR
         log.debug("Loading JKS credential '{}' ...", key);
         try {
           final PkiCredential credential = PkiCredentialFactory.createCredential(value, this.resourceLoader,
-              keyStoreMap::get, keyStoreReloaderMap::get);
+              keyStoreMap::get, k -> Optional.ofNullable(keyStoreReloaderMap.get(k)).map(Supplier::get).orElse(null));
           log.debug("Loaded credential for entry '{}', registering it ...", key);
           registry.registerCredential(key, credential);
         }
