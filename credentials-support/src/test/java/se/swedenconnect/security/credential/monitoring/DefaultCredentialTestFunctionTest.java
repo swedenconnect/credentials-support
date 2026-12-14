@@ -20,6 +20,8 @@ import org.cryptacular.io.ClassPathResource;
 import org.cryptacular.io.Resource;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mockito;
 import se.swedenconnect.security.credential.KeyStoreCredential;
 import se.swedenconnect.security.credential.PkiCredential;
@@ -34,6 +36,7 @@ import java.security.KeyStore;
 import java.security.NoSuchAlgorithmException;
 import java.security.NoSuchProviderException;
 import java.security.PrivateKey;
+import java.security.ProviderException;
 import java.security.PublicKey;
 import java.security.interfaces.ECPublicKey;
 import java.util.Map;
@@ -236,6 +239,41 @@ public class DefaultCredentialTestFunctionTest {
     final DefaultCredentialTestFunction func = new DefaultCredentialTestFunction();
     Assertions.assertNull(func.apply(cred));
     Mockito.verify(cred, Mockito.times(1)).getPublicKey();
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = { "CKR_KEY_FUNCTION_NOT_PERMITTED", "CKR_KEY_TYPE_INCONSISTENT" })
+  void testFallbackOnEncryptionWrappedError(final String returnCode) {
+    final ReloadablePkiCredential rsa = getCredential("rsa");
+    final ReloadablePkiCredential cred = Mockito.mock(ReloadablePkiCredential.class);
+    // As reported by SunPKCS11, the return code is only found in the cause ...
+    Mockito.when(cred.getPrivateKey())
+        .thenReturn(rsa.getPrivateKey())
+        .thenThrow(new ProviderException("Initialization failed", new Exception(returnCode)))
+        .thenReturn(rsa.getPrivateKey());
+    Mockito.when(cred.getName()).thenReturn("test");
+    Mockito.when(cred.getMetadata()).thenReturn(rsa.getMetadata());
+    Mockito.when(cred.getPublicKey()).thenReturn(rsa.getPublicKey());
+
+    final DefaultCredentialTestFunction func = new DefaultCredentialTestFunction();
+    Assertions.assertNull(func.apply(cred));
+    Mockito.verify(cred, Mockito.times(1)).getPublicKey();
+  }
+
+  @Test
+  void testNoFallbackOnOtherError() {
+    final ReloadablePkiCredential rsa = getCredential("rsa");
+    final ReloadablePkiCredential cred = Mockito.mock(ReloadablePkiCredential.class);
+    final ProviderException error = new ProviderException("Initialization failed", new Exception("CKR_DEVICE_ERROR"));
+    Mockito.when(cred.getPrivateKey())
+        .thenReturn(rsa.getPrivateKey())
+        .thenThrow(error);
+    Mockito.when(cred.getName()).thenReturn("test");
+    Mockito.when(cred.getMetadata()).thenReturn(rsa.getMetadata());
+
+    final DefaultCredentialTestFunction func = new DefaultCredentialTestFunction();
+    Assertions.assertSame(error, func.apply(cred));
+    Mockito.verify(cred, Mockito.never()).getPublicKey();
   }
 
   @Test
