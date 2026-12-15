@@ -8,6 +8,12 @@
 
 ## Release Notes
 
+### 2.4.1
+
+**Date:** _not yet released_
+
+-
+
 ### 2.4.0
 
 **Date:** 2026-12-15
