@@ -54,9 +54,8 @@ public class BasicCredential extends AbstractPkiCredential {
    * Constructor accepting a {@link KeyPair}.
    *
    * @param keyPair the key pair
-   * @throws IllegalArgumentException if key pair is not valid
    */
-  public BasicCredential(@Nonnull final KeyPair keyPair) throws IllegalArgumentException {
+  public BasicCredential(@Nonnull final KeyPair keyPair) {
     this(Objects.requireNonNull(keyPair, "keyPair must not be null").getPublic(), keyPair.getPrivate());
   }
 

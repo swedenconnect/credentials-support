@@ -526,7 +526,7 @@ This makes it possible to handle key rollover, where a new key is published befo
 
 - `getNoLongerActiveCredentials()` - The credentials that are no longer active, including revoked credentials.
 
-- `getCredentialsToPublish()` - The credentials that are active or not yet active.
+- `getCredentialsToPublish()` - The credentials to publish, for example in SAML metadata or a JWK Set. These are the active credentials, and the credentials that are not yet active, except those with the usage `encryption`. An encryption credential is not published before it is active, since a peer could then encrypt for a key that is not yet used for decryption. Credentials with the usage `metadata-signing` are never published.
 
 The method `getCredentialForSigning()` first looks among the active credentials with the usage `signing`, and if none is found, among the active credentials with no usage. If several credentials match, the one with the latest `active-from` is returned. A credential without `active-from` counts as the oldest. So, to roll over to a new signing key, add it with an `active-from` time, and it takes over at that time.
 
@@ -848,7 +848,7 @@ The credentials of the collection can either refer to a bundle, or be configured
 <a name="spring-credential-configuration-properties"></a>
 #### 5.3.8. SpringCredentialConfigurationProperties
 
-The Spring Boot Starter, as described in [Section 8.3](#the-spring-boot-starter-for-credentials-support), defines the class [SpringCredentialConfigurationProperties](https://github.com/swedenconnect/credentials-support/blob/main/spring/credentials-support-spring-boot-starter/src/main/java/se/swedenconnect/security/credential/spring/autoconfigure/SpringCredentialConfigurationProperties.html). This class is the main Spring Boot configuration properties (having the key `credential`) class for autowiring bundles, collections and monitoring.
+The Spring Boot Starter, as described in [Section 8.3](#the-spring-boot-starter-for-credentials-support), defines the class [SpringCredentialConfigurationProperties](https://github.com/swedenconnect/credentials-support/blob/main/spring/credentials-support-spring-boot-starter/src/main/java/se/swedenconnect/security/credential/spring/autoconfigure/SpringCredentialConfigurationProperties.java). This class is the main Spring Boot configuration properties (having the key `credential`) class for autowiring bundles, collections and monitoring.
 
 | Property | Description | Type |
 | :--- | :--- | :--- |
@@ -939,14 +939,13 @@ In order to use an in-memory based credential container create an instance of [I
 final InMemoryPkiCredentialContainer credentialsContainer = new InMemoryPkiCredentialContainer(provider);
 ```
 
-The `provider` parameter is either a Java Security Provider, or the name of the security provider. This provider is used to create the key store used to store keys as well as the provider used to generate
-keys.
+The `provider` parameter is either a Java Security Provider, or the name of the security provider. This provider is used to generate keys.
 
 <a name="using-the-credential-container"></a>
 ### 7.2. Using the Credential Container
 
 Keys are generated in the credential container by calling the method `generateCredential(keyType)`, 
-where `keyType` is a string representing an algorithm and key type, see [KeyGenType](https://github.com/swedenconnect/credentials-support/blob/main/src/main/java/se/swedenconnect/security/credential/container/keytype/KeyGenType.java).
+where `keyType` is a string representing an algorithm and key type, see [KeyGenType](https://github.com/swedenconnect/credentials-support/blob/main/credentials-support/src/main/java/se/swedenconnect/security/credential/container/keytype/KeyGenType.java).
 
 **Example:** Generating a Nist P-256 EC key pair:
 
@@ -954,7 +953,7 @@ where `keyType` is a string representing an algorithm and key type, see [KeyGenT
 final String alias = credentialContainer.generateCredential(KeyGenType.EC_P256);
 ```
 
-The returned alias is the handle used to obtain a [PkiCredential](https://github.com/swedenconnect/credentials-support/blob/main/src/main/java/se/swedenconnect/security/credential/PkiCredential.java) object for the newly generated key pair.
+The returned alias is the handle used to obtain a [PkiCredential](https://github.com/swedenconnect/credentials-support/blob/main/credentials-support/src/main/java/se/swedenconnect/security/credential/PkiCredential.java) object for the newly generated key pair.
 
 ```
 final PkiCredential credential = credentialContainer.getCredential(alias);
@@ -1027,13 +1026,13 @@ The **credentials-support-spring-boot-starter** gives a number of useful feature
 
 - As part of the monitoring of credentials a number of application events are published. These events may be used for alarms or audit logging. The events are:
 
-    - [SuccessfulCredentialTestEvent](https://github.com/swedenconnect/credentials-support/blob/main/spring/credentials-support-spring-boot-starter/src/main/java/se/swedenconnect/security/credential/spring/monitoring/events/SuccessfulCredentialTestEvent.java) - An event that is signalled when a credential has been tested and the test was successful.
+    - [SuccessfulCredentialTestEvent](https://github.com/swedenconnect/credentials-support/blob/main/spring/credentials-support-spring/src/main/java/se/swedenconnect/security/credential/spring/monitoring/events/SuccessfulCredentialTestEvent.java) - An event that is signalled when a credential has been tested and the test was successful.
     
-    - [FailedCredentialTestEvent](https://github.com/swedenconnect/credentials-support/blob/main/spring/credentials-support-spring-boot-starter/src/main/java/se/swedenconnect/security/credential/spring/monitoring/events/FailedCredentialTestEvent.java) - An event that is signalled when a credential has been tested and the test failed.
+    - [FailedCredentialTestEvent](https://github.com/swedenconnect/credentials-support/blob/main/spring/credentials-support-spring/src/main/java/se/swedenconnect/security/credential/spring/monitoring/events/FailedCredentialTestEvent.java) - An event that is signalled when a credential has been tested and the test failed.
     
-    - [SuccessfulCredentialReloadEvent](https://github.com/swedenconnect/credentials-support/blob/main/spring/credentials-support-spring-boot-starter/src/main/java/se/swedenconnect/security/credential/spring/monitoring/events/SuccessfulCredentialReloadEvent.java) - An event that is signalled when a credential has been reloaded successfully.
+    - [SuccessfulCredentialReloadEvent](https://github.com/swedenconnect/credentials-support/blob/main/spring/credentials-support-spring/src/main/java/se/swedenconnect/security/credential/spring/monitoring/events/SuccessfulCredentialReloadEvent.java) - An event that is signalled when a credential has been reloaded successfully.
     
-    - [FailedCredentialReloadEvent](https://github.com/swedenconnect/credentials-support/blob/main/spring/credentials-support-spring-boot-starter/src/main/java/se/swedenconnect/security/credential/spring/monitoring/events/FailedCredentialReloadEvent.java) - An event that is signalled when a credential has been reloaded with an error. This means that the credential no longer is functional.
+    - [FailedCredentialReloadEvent](https://github.com/swedenconnect/credentials-support/blob/main/spring/credentials-support-spring/src/main/java/se/swedenconnect/security/credential/spring/monitoring/events/FailedCredentialReloadEvent.java) - An event that is signalled when a credential has been reloaded with an error. This means that the credential no longer is functional.
     
 - If configured (`credential.monitoring.health-endpoint-enabled` is set), an actuator health endpoint for credential monitoring is configured and made active. See below.
 
@@ -1129,7 +1128,7 @@ The JWK `nbf` property is set from the `active-from` metadata property, if set, 
 
 The [JwkCredentialCollection](https://github.com/swedenconnect/credentials-support/blob/main/nimbus/src/main/java/se/swedenconnect/security/credential/nimbus/JwkCredentialCollection.java) class wraps a [PkiCredentialCollection](#pki-credential-collection) and offers:
 
-- `getJwkSet()` - The JWK Set to publish, holding the public JWKs of the credentials that are active or not yet active.
+- `getJwkSet()` - The JWK Set to publish, holding the public JWKs of the credentials given by `getCredentialsToPublish()`.
 
 - `getNoLongerActiveJwkSet()` - The JWK Set holding the public JWKs of the credentials that are no longer active, for applications that publish keys they used before.
 
