@@ -89,6 +89,22 @@ public class Pkcs11CredentialTest {
     // TODO: more
   }
 
+  @Test
+  void testCertificateChainIsCopied() {
+    final FilePkcs11Configuration configuration = new TestFilePkcs11Configuration(getAbsolutePath("cfg1.txt"));
+    configuration.init();
+
+    final X509Certificate[] chain = new X509Certificate[] { this.cert };
+    final Pkcs11Credential credential = new Pkcs11Credential(configuration, ALIAS, PIN,
+        new SunPkcs11PrivateKeyAccessor(), (provider, alias, pin) -> chain);
+
+    // Changes to the array from the accessor, or to the returned list, must not affect the credential ...
+    chain[0] = null;
+    Assertions.assertEquals(this.cert, credential.getCertificate());
+    Assertions.assertThrows(UnsupportedOperationException.class,
+        () -> credential.getCertificateChain().set(0, null));
+  }
+
   public static String getAbsolutePath(final String resource) {
     final String p = resource.startsWith("/") ? "" : "/";
     return System.getProperty("user.dir") + "/src/test/resources" + p + resource;

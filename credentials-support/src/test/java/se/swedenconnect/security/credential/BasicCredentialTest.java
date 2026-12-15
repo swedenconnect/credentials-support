@@ -25,6 +25,7 @@ import java.security.KeyStore;
 import java.security.PrivateKey;
 import java.security.cert.X509Certificate;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -119,6 +120,17 @@ class BasicCredentialTest {
     // The default name does not change, but differs between credentials ...
     assertEquals(cred.getName(), cred.getName());
     assertNotEquals(cred.getName(), new BasicCredential(this.cert.getPublicKey(), this.privateKey).getName());
+  }
+
+  @Test
+  void testCertificateChainIsCopied() {
+    final List<X509Certificate> chain = new ArrayList<>(List.of(this.cert));
+    final BasicCredential cred = new BasicCredential(chain, this.privateKey);
+
+    // Changes to the supplied list must not affect the credential ...
+    chain.set(0, this.cert2);
+    assertEquals(this.cert, cred.getCertificate());
+    assertThrows(UnsupportedOperationException.class, () -> cred.getCertificateChain().set(0, this.cert2));
   }
 
   @Test

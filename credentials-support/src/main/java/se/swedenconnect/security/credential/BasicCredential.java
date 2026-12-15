@@ -23,6 +23,7 @@ import java.security.KeyPair;
 import java.security.PrivateKey;
 import java.security.PublicKey;
 import java.security.cert.X509Certificate;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -92,8 +93,9 @@ public class BasicCredential extends AbstractPkiCredential {
    */
   public BasicCredential(@Nonnull final List<X509Certificate> certificates, @Nonnull final PrivateKey privateKey) {
     this.privateKey = Objects.requireNonNull(privateKey, "privateKey must not be null");
-    this.certificates =
-        Collections.unmodifiableList(Objects.requireNonNull(certificates, "certificates must not be null"));
+    // A copy, so that later changes to the supplied list do not affect the credential ...
+    this.certificates = Collections.unmodifiableList(
+        new ArrayList<>(Objects.requireNonNull(certificates, "certificates must not be null")));
     this.publicKey = null;
 
     if (this.certificates.isEmpty()) {

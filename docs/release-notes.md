@@ -32,6 +32,8 @@
 
 - A [BasicCredential](https://github.com/swedenconnect/credentials-support/blob/main/credentials-support/src/main/java/se/swedenconnect/security/credential/BasicCredential.java) without a certificate and without an assigned name got a new name each time `getName()` was called. The name is now created once for the credential. See [#142](https://github.com/swedenconnect/credentials-support/issues/142).
 
+- The certificate chain of a credential could be changed from outside the credential. For a PKCS#11 credential the returned list could be modified, and for credentials created with a certificate chain, later changes to the supplied list changed the credential. The chain is now copied and can not be modified. See [#149](https://github.com/swedenconnect/credentials-support/issues/149).
+
 ### 2.3.0
 
 **Date:** 2026-10-30

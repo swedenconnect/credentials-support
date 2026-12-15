@@ -29,7 +29,9 @@ import se.swedenconnect.security.credential.monitoring.DefaultCredentialTestFunc
 import java.security.PrivateKey;
 import java.security.Provider;
 import java.security.cert.X509Certificate;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -97,7 +99,7 @@ public class Pkcs11Credential extends AbstractReloadablePkiCredential {
     this.privateKey = this.privateKeyAccessor.get(provider, this.alias, this.pin);
     this.certificates = Optional.ofNullable(this.certificatesAccessor.get(provider, this.alias, this.pin))
         .filter(c -> c.length > 0)
-        .map(Arrays::asList)
+        .map(c -> Collections.unmodifiableList(new ArrayList<>(Arrays.asList(c))))
         .orElseThrow(() -> new Pkcs11ConfigurationException("No certificates available"));
 
     // Install a default test function - this may be overridden by setTestFunction later ...

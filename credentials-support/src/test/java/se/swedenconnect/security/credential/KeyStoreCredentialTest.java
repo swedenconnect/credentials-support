@@ -33,6 +33,7 @@ import java.security.PrivateKey;
 import java.security.Provider;
 import java.security.Security;
 import java.security.cert.X509Certificate;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -78,6 +79,17 @@ public class KeyStoreCredentialTest {
     final IllegalArgumentException ex2 = assertThrows(IllegalArgumentException.class, () ->
         new KeyStoreCredential(this.keyStore, ALIAS, PW, List.of()));
     assertEquals("certificateChain must not be empty", ex2.getMessage());
+  }
+
+  @Test
+  void testCertificateChainIsCopied() throws Exception {
+    final List<X509Certificate> chain = new ArrayList<>(List.of(this.cert));
+    final KeyStoreCredential cred = new KeyStoreCredential(this.keyStore, ALIAS, PW, chain);
+
+    // Changes to the supplied list must not affect the credential ...
+    chain.set(0, this.cert2);
+    assertEquals(this.cert, cred.getCertificate());
+    assertThrows(UnsupportedOperationException.class, () -> cred.getCertificateChain().set(0, this.cert2));
   }
 
   @Test
