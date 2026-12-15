@@ -32,6 +32,7 @@ import java.security.PrivateKey;
 import java.security.Provider;
 import java.security.UnrecoverableKeyException;
 import java.security.cert.X509Certificate;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -135,7 +136,8 @@ public class KeyStoreCredential extends AbstractReloadablePkiCredential {
       this.certificates = this.loadCertificateChain();
     }
     else {
-      this.certificates = Collections.unmodifiableList(certificateChain);
+      // A copy, so that later changes to the supplied list do not affect the credential ...
+      this.certificates = Collections.unmodifiableList(new ArrayList<>(certificateChain));
       if (this.certificates.isEmpty()) {
         throw new IllegalArgumentException("certificateChain must not be empty");
       }
