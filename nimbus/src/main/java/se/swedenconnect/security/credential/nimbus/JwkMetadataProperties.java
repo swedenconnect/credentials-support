@@ -62,13 +62,13 @@ public class JwkMetadataProperties {
    * @param keyUse the key use string
    */
   public static void setKeyUse(@Nonnull final PkiCredential.Metadata metadata, @Nullable final String keyUse) {
-    setKeyUse(metadata, toKeyUse(keyUse));
+    setKeyUse(metadata, toKeyUse(keyUse, true));
   }
 
   /**
    * Utility method that is used to assign the {@value #KEY_USE_PROPERTY} property.
    * <p>
-   * As a side-effect, the method will also update the {@link PkiCredential.Metadata#USAGE_PROPERTY}.
+   * As a side effect, the method will also update the {@link PkiCredential.Metadata#USAGE_PROPERTY}.
    * {@link KeyUse#SIGNATURE} maps to {@link PkiCredential.Metadata#USAGE_SIGNING} and {@link KeyUse#ENCRYPTION} maps to
    * {@link PkiCredential.Metadata#USAGE_ENCRYPTION}.
    * </p>
@@ -109,30 +109,41 @@ public class JwkMetadataProperties {
       return keyUse;
     }
     else if (value instanceof final String keyUseString) {
-      return toKeyUse(keyUseString);
-    }
-    else {
-      return toKeyUse(metadata.getUsage());
-    }
-  }
-
-  private static KeyUse toKeyUse(@Nullable final String use) {
-    if (use == null) {
-      return null;
-    }
-    if (PkiCredential.Metadata.USAGE_SIGNING.equals(use)) {
-      return KeyUse.SIGNATURE;
-    }
-    else if (PkiCredential.Metadata.USAGE_ENCRYPTION.equals(use)) {
-      return KeyUse.ENCRYPTION;
-    }
-    else {
       try {
-        return KeyUse.parse(use);
+        return KeyUse.parse(keyUseString);
       }
       catch (final ParseException e) {
         return null;
       }
+    }
+    else {
+      return toKeyUse(metadata.getUsage(), false);
+    }
+  }
+
+  private static KeyUse toKeyUse(@Nullable final String use, final boolean strict) {
+    if (use == null) {
+      return null;
+    }
+
+    if (KeyUse.SIGNATURE.identifier().equals(use)) {
+      return KeyUse.SIGNATURE;
+    }
+    else if (KeyUse.ENCRYPTION.identifier().equals(use)) {
+      return KeyUse.ENCRYPTION;
+    }
+    if (strict) {
+      return null;
+    }
+
+    if (PkiCredential.Metadata.USAGE_SIGNING.equalsIgnoreCase(use)) {
+      return KeyUse.SIGNATURE;
+    }
+    else if (PkiCredential.Metadata.USAGE_ENCRYPTION.equalsIgnoreCase(use)) {
+      return KeyUse.ENCRYPTION;
+    }
+    else {
+      return null;
     }
   }
 
