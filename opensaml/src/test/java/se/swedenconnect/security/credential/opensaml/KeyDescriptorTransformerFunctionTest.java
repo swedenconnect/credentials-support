@@ -109,6 +109,25 @@ public class KeyDescriptorTransformerFunctionTest {
   }
 
   @Test
+  void testUsageIgnoresCase() throws Exception {
+    final PkiCredential credential = new KeyStoreCredential(this.keyStore, "rsa", "secret".toCharArray());
+    OpenSamlMetadataProperties.setEncryptionMethods(credential.getMetadata(),
+        List.of(EncryptionMethodMetadata.parseMethod("http://www.w3.org/2009/xmlenc11#aes256-gcm")));
+    final KeyDescriptorTransformerFunction func = new KeyDescriptorTransformerFunction();
+
+    // A signing key gets no encryption methods ...
+    credential.getMetadata().setUsage("Signing");
+    final KeyDescriptor keyDescriptor = func.apply(credential);
+    Assertions.assertEquals(UsageType.SIGNING, keyDescriptor.getUse());
+    Assertions.assertTrue(keyDescriptor.getEncryptionMethods().isEmpty());
+
+    credential.getMetadata().setUsage("ENCRYPTION");
+    final KeyDescriptor keyDescriptor2 = func.apply(credential);
+    Assertions.assertEquals(UsageType.ENCRYPTION, keyDescriptor2.getUse());
+    Assertions.assertEquals(1, keyDescriptor2.getEncryptionMethods().size());
+  }
+
+  @Test
   void testUsageCustom() throws Exception {
     final PkiCredential credential = new KeyStoreCredential(this.keyStore, "rsa", "secret".toCharArray());
 

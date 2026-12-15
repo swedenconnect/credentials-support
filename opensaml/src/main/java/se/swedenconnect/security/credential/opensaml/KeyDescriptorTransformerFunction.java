@@ -36,7 +36,7 @@ import java.util.function.BiFunction;
 import java.util.function.Function;
 
 /**
- * Function that transform a {@link PkiCredential} into an OpenSAML {@link KeyDescriptor}.
+ * Function that transforms a {@link PkiCredential} into an OpenSAML {@link KeyDescriptor}.
  *
  * @author Martin Lindström
  */
@@ -52,9 +52,9 @@ public class KeyDescriptorTransformerFunction implements Function<PkiCredential,
    */
   public static final Function<PkiCredential, UsageType> defaultUsageTypeFunction = c ->
       Optional.ofNullable(c.getMetadata().getUsage())
-          .map(u -> PkiCredential.Metadata.USAGE_SIGNING.equals(u)
+          .map(u -> PkiCredential.Metadata.USAGE_SIGNING.equalsIgnoreCase(u)
               ? UsageType.SIGNING
-              : PkiCredential.Metadata.USAGE_ENCRYPTION.equals(u)
+              : PkiCredential.Metadata.USAGE_ENCRYPTION.equalsIgnoreCase(u)
                   ? UsageType.ENCRYPTION
                   : null)
           .orElse(null);
