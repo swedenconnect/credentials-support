@@ -71,7 +71,7 @@ public class PkiCredentialCollection {
   /**
    * Constructor using the system clock in UTC.
    *
-   * @param credentials the credentials to store in the collection
+   * @param credentials the credentials to store in the collection (must not contain {@code null})
    */
   public PkiCredentialCollection(@Nonnull final List<PkiCredential> credentials) {
     this(credentials, Clock.systemUTC());
@@ -80,12 +80,15 @@ public class PkiCredentialCollection {
   /**
    * Constructor.
    *
-   * @param credentials the credentials to store in the collection
+   * @param credentials the credentials to store in the collection (must not contain {@code null})
    * @param clock the clock used when evaluating the lifecycle of credentials
    */
   public PkiCredentialCollection(@Nonnull final List<PkiCredential> credentials, @Nonnull final Clock clock) {
     this.credentials = new CopyOnWriteArrayList<>(
         Objects.requireNonNull(credentials, "credentials must not be null"));
+    if (this.credentials.contains(null)) {
+      throw new NullPointerException("credentials must not contain null");
+    }
     this.clock = Objects.requireNonNull(clock, "clock must not be null");
   }
 
