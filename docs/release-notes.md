@@ -10,7 +10,7 @@
 
 ### 2.4.0
 
-**Date:** _not yet released_
+**Date:** 2026-12-15
 
 - Support for key rollover in [PkiCredentialCollection](https://github.com/swedenconnect/credentials-support/blob/main/credentials-support/src/main/java/se/swedenconnect/security/credential/PkiCredentialCollection.java). The collection uses a configurable clock, has methods for active, not yet active, no longer active and to-be-published credentials, and picks the signing credential with the latest `active-from` when several are active. The signing and encryption lookups accept a filter, and the collection is now thread safe. The predicates `isActive`, `noLongerActive`, `isNotYetActive` and `forFutureSigning` are deprecated. See [#124](https://github.com/swedenconnect/credentials-support/issues/124).
 
