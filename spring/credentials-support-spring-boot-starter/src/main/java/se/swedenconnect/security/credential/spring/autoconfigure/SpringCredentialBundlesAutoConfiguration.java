@@ -36,7 +36,6 @@ import se.swedenconnect.security.credential.bundle.CredentialBundleRegistry;
 import se.swedenconnect.security.credential.bundle.CredentialBundles;
 import se.swedenconnect.security.credential.bundle.DefaultCredentialBundleRegistry;
 import se.swedenconnect.security.credential.config.ConfigurationResourceLoader;
-import se.swedenconnect.security.credential.config.PkiCredentialConfiguration;
 import se.swedenconnect.security.credential.factory.PkiCredentialFactory;
 import se.swedenconnect.security.credential.monitoring.CredentialMonitorBean;
 import se.swedenconnect.security.credential.monitoring.DefaultCredentialMonitorBean;
@@ -46,7 +45,6 @@ import se.swedenconnect.security.credential.spring.monitoring.CredentialMonitori
 
 import java.util.Collections;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -169,8 +167,7 @@ public class SpringCredentialBundlesAutoConfiguration {
       @Qualifier("credential-collection") final PkiCredentialCollection collection,
       final ApplicationEventPublisher eventPublisher) {
 
-    final List<ReloadablePkiCredential> credentials = getCredentialsForMonitoring(
-        credentialBundles, collection, this.properties);
+    final List<ReloadablePkiCredential> credentials = getCredentialsForMonitoring(credentialBundles, collection);
     final CredentialMonitoringCallbacks callbacks = new CredentialMonitoringCallbacks(eventPublisher);
 
     final DefaultCredentialMonitorBean monitorBean = new DefaultCredentialMonitorBean(credentials);
@@ -183,9 +180,17 @@ public class SpringCredentialBundlesAutoConfiguration {
     return monitorBean;
   }
 
+  /**
+   * Gets the credentials to monitor: the bundle credentials and the credentials of the collection that have a test
+   * function. The credentials are taken from the collection itself, since the application may have added or removed
+   * credentials after the collection was created from the configuration.
+   *
+   * @param credentialBundles the bundles holding credentials
+   * @param collection a collection that also holds credentials
+   * @return the credentials to monitor
+   */
   static List<ReloadablePkiCredential> getCredentialsForMonitoring(
-      final CredentialBundles credentialBundles, final PkiCredentialCollection collection,
-      final SpringCredentialConfigurationProperties properties) {
+      final CredentialBundles credentialBundles, final PkiCredentialCollection collection) {
     final List<String> ids = credentialBundles.getRegisteredCredentials();
     final List<ReloadablePkiCredential> credentials = ids.stream()
         .map(credentialBundles::getCredential)
@@ -194,17 +199,12 @@ public class SpringCredentialBundlesAutoConfiguration {
         .filter(c -> c.getTestFunction() != null)
         .collect(Collectors.toList());
 
-    final List<PkiCredential> collectionCredentials = Optional.ofNullable(collection.getCredentials())
-        .orElseGet(Collections::emptyList);
-    for (int i = 0; i < properties.getCollection().getCredentials().size(); i++) {
-      final PkiCredentialConfiguration conf = properties.getCollection().getCredentials().get(i);
-      // Bundles are already handled above. We only check the other credentials from the collection.
-      if (conf.bundle().isEmpty()) {
-        if (collectionCredentials.get(i) instanceof final ReloadablePkiCredential reloadablePkiCredential) {
-          if (reloadablePkiCredential.getTestFunction() != null) {
-            credentials.add(reloadablePkiCredential);
-          }
-        }
+    // A collection credential may be a bundle credential (or appear twice), so each credential is only added once ...
+    for (final PkiCredential credential : collection.getCredentials()) {
+      if (credential instanceof final ReloadablePkiCredential reloadablePkiCredential
+          && reloadablePkiCredential.getTestFunction() != null
+          && credentials.stream().noneMatch(c -> c == reloadablePkiCredential)) {
+        credentials.add(reloadablePkiCredential);
       }
     }
     return credentials;
@@ -253,8 +253,7 @@ public class SpringCredentialBundlesAutoConfiguration {
       final DefaultCredentialMonitorBean monitorBean = defaultCredentialMonitorBean.getIfUnique();
       return monitorBean != null && autoConfiguration.isCreatedMonitorWithEvents()
           ? new CredentialMonitorHealthIndicator()
-          : new CredentialMonitorHealthIndicator(getCredentialsForMonitoring(
-              credentialBundles, collection, this.properties));
+          : new CredentialMonitorHealthIndicator(getCredentialsForMonitoring(credentialBundles, collection));
     }
 
   }
