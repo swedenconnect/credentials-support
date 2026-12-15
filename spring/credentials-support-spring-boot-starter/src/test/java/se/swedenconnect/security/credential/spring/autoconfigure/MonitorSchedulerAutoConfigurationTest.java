@@ -78,4 +78,21 @@ class MonitorSchedulerAutoConfigurationTest {
     }
   }
 
+  @Test
+  void testScheduledSeveralMonitorBeans() {
+    final CredentialMonitorBean monitorBean1 = Mockito.mock(CredentialMonitorBean.class);
+    // An exception from one monitor must not stop the others ...
+    Mockito.doThrow(new IllegalStateException("monitor failed")).when(monitorBean1).test();
+    final CredentialMonitorBean monitorBean2 = Mockito.mock(CredentialMonitorBean.class);
+    this.contextRunner
+        .withBean("m1", CredentialMonitorBean.class, () -> monitorBean1)
+        .withBean("m2", CredentialMonitorBean.class, () -> monitorBean2)
+        .run(context -> {
+          Assertions.assertThat(context).hasNotFailed();
+          Assertions.assertThat(context).hasSingleBean(CredentialMonitorScheduler.class);
+          Mockito.verify(monitorBean1, Mockito.timeout(2000).atLeast(2)).test();
+          Mockito.verify(monitorBean2, Mockito.timeout(2000).atLeast(2)).test();
+        });
+  }
+
 }

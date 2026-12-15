@@ -15,9 +15,7 @@
  */
 package se.swedenconnect.security.credential.spring.autoconfigure;
 
-import jakarta.annotation.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
@@ -239,7 +237,7 @@ public class SpringCredentialBundlesAutoConfiguration {
      *
      * @param credentialBundles credential bundles (needed for active mode)
      * @param collection a collection that also holds credentials
-     * @param defaultCredentialMonitorBean optional monitor bean that may be used
+     * @param defaultCredentialMonitorBean provider for the monitor bean, used if there is exactly one
      * @param autoConfiguration the auto-configuration that may have created the monitor bean
      * @return a {@link CredentialMonitorHealthIndicator} bean
      */
@@ -247,11 +245,13 @@ public class SpringCredentialBundlesAutoConfiguration {
     @Bean("credential-monitor")
     CredentialMonitorHealthIndicator credentialMonitor(final CredentialBundles credentialBundles,
         @Qualifier("credential-collection") final PkiCredentialCollection collection,
-        @Autowired(required = false) @Nullable final DefaultCredentialMonitorBean defaultCredentialMonitorBean,
+        final ObjectProvider<DefaultCredentialMonitorBean> defaultCredentialMonitorBean,
         final SpringCredentialBundlesAutoConfiguration autoConfiguration) {
 
-      // The monitor bean is injected above, so it has been created (and the flag set) at this point ...
-      return defaultCredentialMonitorBean != null && autoConfiguration.isCreatedMonitorWithEvents()
+      // Getting the monitor bean creates it (and sets the flag) if it has not been created yet. If the application
+      // defines several monitor beans, none was created by this configuration ...
+      final DefaultCredentialMonitorBean monitorBean = defaultCredentialMonitorBean.getIfUnique();
+      return monitorBean != null && autoConfiguration.isCreatedMonitorWithEvents()
           ? new CredentialMonitorHealthIndicator()
           : new CredentialMonitorHealthIndicator(getCredentialsForMonitoring(
               credentialBundles, collection, this.properties));
