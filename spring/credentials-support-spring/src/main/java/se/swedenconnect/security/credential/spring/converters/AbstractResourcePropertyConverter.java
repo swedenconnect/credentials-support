@@ -45,7 +45,7 @@ public abstract class AbstractResourcePropertyConverter<T> implements Converter<
     try {
       final Resource resource = this.isInlinedPem(source)
           ? new InputStreamResource(new ByteArrayInputStream(source.getBytes()))
-          : this.applicationContext.getResource(getResourceUrl(source));
+          : this.getResource(source);
       try (final InputStream inputStream = resource.getInputStream()) {
         return this.convert(inputStream);
       }
@@ -53,6 +53,22 @@ public abstract class AbstractResourcePropertyConverter<T> implements Converter<
     catch (final Exception e) {
       throw new IllegalArgumentException("Failed to instantiate object from " + source, e);
     }
+  }
+
+  /**
+   * Gets the resource for a location. As for
+   * {@link se.swedenconnect.security.credential.spring.config.SpringConfigurationResourceLoader}, a location starting
+   * with {@code .} that is not found using the application context is read as a file.
+   *
+   * @param location the location
+   * @return the resource
+   */
+  private Resource getResource(final String location) {
+    final Resource resource = this.applicationContext.getResource(getResourceUrl(location));
+    if (location.startsWith(".") && !resource.exists()) {
+      return this.applicationContext.getResource(ResourceUtils.FILE_URL_PREFIX + location);
+    }
+    return resource;
   }
 
   private static String getResourceUrl(final String location) {

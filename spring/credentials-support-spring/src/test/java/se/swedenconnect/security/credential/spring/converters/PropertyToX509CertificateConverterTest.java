@@ -27,6 +27,10 @@ import org.springframework.test.context.junit.jupiter.SpringExtension;
 import se.swedenconnect.security.credential.spring.BaseTestConfiguration;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.security.cert.X509Certificate;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -78,6 +82,29 @@ public class PropertyToX509CertificateConverterTest {
 
     final X509Certificate cert = converter.convert("test/rsa1.crt");
     assertNotNull(cert);
+  }
+
+  @Test
+  void testConvertRelativeFilePath() throws IOException {
+    final PropertyToX509CertificateConverter converter = new PropertyToX509CertificateConverter();
+    converter.setApplicationContext(this.context);
+
+    // A file that is not on the classpath ...
+    final Path dir = Path.of("target", "converter-test");
+    Files.createDirectories(dir);
+    final Path file = dir.resolve("relative-rsa1.crt");
+    try (final InputStream is = new ClassPathResource("rsa1.crt").getInputStream()) {
+      Files.copy(is, file, StandardCopyOption.REPLACE_EXISTING);
+    }
+    try {
+      assertNotNull(converter.convert("./target/converter-test/relative-rsa1.crt"));
+    }
+    finally {
+      Files.deleteIfExists(file);
+    }
+
+    // A ./ location that is found on the classpath is still read from the classpath ...
+    assertNotNull(converter.convert("./rsa1.crt"));
   }
 
   @Test
