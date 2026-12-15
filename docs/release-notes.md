@@ -38,6 +38,8 @@
 
 - The Spring Boot starter failed to start if the application defined more than one `CredentialMonitorBean`, and also when the health endpoint was enabled and the application defined more than one `DefaultCredentialMonitorBean`. All monitor beans are now scheduled, and the health endpoint then runs its own monitor. See [#159](https://github.com/swedenconnect/credentials-support/issues/159).
 
+- The Spring converters for certificates, private keys and public keys could not read a file given with a relative path such as `./cert.pem`, although such paths work in the credential configuration. These paths are now read as files when they are not found on the classpath. See [#160](https://github.com/swedenconnect/credentials-support/issues/160).
+
 ### 2.3.0
 
 **Date:** 2026-10-30
