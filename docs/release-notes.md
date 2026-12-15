@@ -36,6 +36,8 @@
 
 - A [PkiCredentialCollection](https://github.com/swedenconnect/credentials-support/blob/main/credentials-support/src/main/java/se/swedenconnect/security/credential/PkiCredentialCollection.java) could be created with a `null` element, which made every later lookup fail. Such a list is now rejected when the collection is created. See [#151](https://github.com/swedenconnect/credentials-support/issues/151).
 
+- The Spring Boot starter failed to start if the application defined more than one `CredentialMonitorBean`, and also when the health endpoint was enabled and the application defined more than one `DefaultCredentialMonitorBean`. All monitor beans are now scheduled, and the health endpoint then runs its own monitor. See [#159](https://github.com/swedenconnect/credentials-support/issues/159).
+
 ### 2.3.0
 
 **Date:** 2026-10-30

@@ -45,18 +45,18 @@ public class MonitorSchedulerAutoConfiguration {
   private static final Duration DEFAULT_TEST_INTERVAL = Duration.ofMinutes(10);
 
   /**
-   * Creates a {@link CredentialMonitorScheduler} that runs the monitor bean periodically.
+   * Creates a {@link CredentialMonitorScheduler} that runs all monitor beans periodically.
    *
-   * @param monitorBean the monitor bean
+   * @param monitorBeans the monitor beans
    * @param properties the configuration properties (holding the test interval)
    * @param taskScheduler the application's task scheduler, if there is exactly one
    * @return a {@link CredentialMonitorScheduler}
    */
   @ConditionalOnMissingBean(CredentialMonitorScheduler.class)
   @Bean
-  CredentialMonitorScheduler credentialMonitorScheduler(final CredentialMonitorBean monitorBean,
+  CredentialMonitorScheduler credentialMonitorScheduler(final ObjectProvider<CredentialMonitorBean> monitorBeans,
       final SpringCredentialConfigurationProperties properties, final ObjectProvider<TaskScheduler> taskScheduler) {
-    return new CredentialMonitorScheduler(monitorBean,
+    return new CredentialMonitorScheduler(monitorBeans.orderedStream().toList(),
         Optional.ofNullable(properties.getMonitoring().getTestInterval()).orElse(DEFAULT_TEST_INTERVAL),
         taskScheduler.getIfUnique());
   }

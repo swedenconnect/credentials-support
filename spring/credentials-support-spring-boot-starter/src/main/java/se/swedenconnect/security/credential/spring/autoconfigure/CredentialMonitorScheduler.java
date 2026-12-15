@@ -26,13 +26,16 @@ import se.swedenconnect.security.credential.monitoring.CredentialMonitorBean;
 import se.swedenconnect.security.credential.monitoring.CredentialMonitorTask;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.ScheduledFuture;
 
 /**
- * Schedules a {@link CredentialMonitorBean} to run periodically. If a {@link TaskScheduler} is supplied, it is used,
- * otherwise a dedicated single-thread scheduler is created (and shut down when the application stops). This means that
- * the application does not need to enable Spring scheduling for credential monitoring to work.
+ * Schedules one or more {@link CredentialMonitorBean}s to run periodically, each as a task of its own. If a
+ * {@link TaskScheduler} is supplied, it is used, otherwise a dedicated single-thread scheduler is created (and shut
+ * down when the application stops). This means that the application does not need to enable Spring scheduling for
+ * credential monitoring to work.
  *
  * @author Martin Lindström
  */
@@ -41,8 +44,8 @@ public class CredentialMonitorScheduler implements SmartLifecycle {
   /** Logger instance. */
   private static final Logger log = LoggerFactory.getLogger(CredentialMonitorScheduler.class);
 
-  /** The monitor to run. */
-  private final CredentialMonitorBean monitorBean;
+  /** The monitors to run. */
+  private final List<CredentialMonitorBean> monitorBeans;
 
   /** The delay between the end of one test run and the start of the next. */
   private final Duration testInterval;
@@ -53,8 +56,8 @@ public class CredentialMonitorScheduler implements SmartLifecycle {
   /** The scheduler created by this instance if no scheduler was supplied. */
   private ThreadPoolTaskScheduler ownScheduler;
 
-  /** The scheduled monitor task. */
-  private ScheduledFuture<?> scheduledTask;
+  /** The scheduled monitor tasks, one for each monitor. */
+  private final List<ScheduledFuture<?>> scheduledTasks = new ArrayList<>();
 
   /**
    * Constructor.
@@ -65,17 +68,29 @@ public class CredentialMonitorScheduler implements SmartLifecycle {
    */
   public CredentialMonitorScheduler(@Nonnull final CredentialMonitorBean monitorBean,
       @Nonnull final Duration testInterval, @Nullable final TaskScheduler taskScheduler) {
-    this.monitorBean = Objects.requireNonNull(monitorBean, "monitorBean must not be null");
+    this(List.of(Objects.requireNonNull(monitorBean, "monitorBean must not be null")), testInterval, taskScheduler);
+  }
+
+  /**
+   * Constructor for scheduling several monitors. Each monitor is scheduled as a task of its own.
+   *
+   * @param monitorBeans the monitors to run
+   * @param testInterval the delay between test runs
+   * @param taskScheduler the scheduler to use, or {@code null} for a dedicated scheduler
+   */
+  public CredentialMonitorScheduler(@Nonnull final List<CredentialMonitorBean> monitorBeans,
+      @Nonnull final Duration testInterval, @Nullable final TaskScheduler taskScheduler) {
+    this.monitorBeans = List.copyOf(Objects.requireNonNull(monitorBeans, "monitorBeans must not be null"));
     this.testInterval = Objects.requireNonNull(testInterval, "testInterval must not be null");
     this.applicationScheduler = taskScheduler;
   }
 
   /**
-   * Schedules the monitor task.
+   * Schedules a task for each monitor.
    */
   @Override
   public synchronized void start() {
-    if (this.scheduledTask != null) {
+    if (!this.scheduledTasks.isEmpty()) {
       return;
     }
     TaskScheduler scheduler = this.applicationScheduler;
@@ -86,21 +101,21 @@ public class CredentialMonitorScheduler implements SmartLifecycle {
       this.ownScheduler.initialize();
       scheduler = this.ownScheduler;
     }
-    this.scheduledTask =
-        scheduler.scheduleWithFixedDelay(new CredentialMonitorTask(this.monitorBean), this.testInterval);
-    log.info("Credential monitoring scheduled with interval {}{}", this.testInterval,
-        this.ownScheduler != null ? " (using dedicated scheduler)" : "");
+    for (final CredentialMonitorBean monitorBean : this.monitorBeans) {
+      this.scheduledTasks.add(
+          scheduler.scheduleWithFixedDelay(new CredentialMonitorTask(monitorBean), this.testInterval));
+    }
+    log.info("Credential monitoring scheduled for {} monitor(s) with interval {}{}", this.monitorBeans.size(),
+        this.testInterval, this.ownScheduler != null ? " (using dedicated scheduler)" : "");
   }
 
   /**
-   * Cancels the monitor task, and shuts down the dedicated scheduler if one was created.
+   * Cancels the monitor tasks, and shuts down the dedicated scheduler if one was created.
    */
   @Override
   public synchronized void stop() {
-    if (this.scheduledTask != null) {
-      this.scheduledTask.cancel(false);
-      this.scheduledTask = null;
-    }
+    this.scheduledTasks.forEach(t -> t.cancel(false));
+    this.scheduledTasks.clear();
     if (this.ownScheduler != null) {
       this.ownScheduler.shutdown();
       this.ownScheduler = null;
@@ -110,7 +125,7 @@ public class CredentialMonitorScheduler implements SmartLifecycle {
   /** {@inheritDoc} */
   @Override
   public synchronized boolean isRunning() {
-    return this.scheduledTask != null;
+    return !this.scheduledTasks.isEmpty();
   }
 
 }

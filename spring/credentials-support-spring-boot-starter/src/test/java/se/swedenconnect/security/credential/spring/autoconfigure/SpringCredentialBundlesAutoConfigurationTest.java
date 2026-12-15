@@ -20,12 +20,16 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.test.util.ReflectionTestUtils;
 import se.swedenconnect.security.credential.bundle.CredentialBundleRegistry;
 import se.swedenconnect.security.credential.bundle.CredentialBundles;
 import se.swedenconnect.security.credential.config.ConfigurationResourceLoader;
 import se.swedenconnect.security.credential.factory.PkiCredentialFactory;
 import se.swedenconnect.security.credential.monitoring.CredentialMonitorBean;
+import se.swedenconnect.security.credential.monitoring.DefaultCredentialMonitorBean;
 import se.swedenconnect.security.credential.spring.actuator.CredentialMonitorHealthIndicator;
+
+import java.util.List;
 
 /**
  * Test cases for {@link SpringCredentialBundlesAutoConfiguration}.
@@ -85,4 +89,36 @@ class SpringCredentialBundlesAutoConfigurationTest {
             "credential.monitoring.health-endpoint-enabled=true")
         .run(context -> Assertions.assertThat(context).hasSingleBean(CredentialMonitorHealthIndicator.class));
   }
+  @Test
+  void testHealthEndpointPassiveWithCreatedMonitorBean() {
+    this.contextRunner
+        .withConfiguration(AutoConfigurations.of(
+            SpringCredentialBundlesAutoConfiguration.class, ConvertersAutoConfiguration.class))
+        .withPropertyValues(
+            "credential.monitoring.enabled=true",
+            "credential.monitoring.health-endpoint-enabled=true")
+        .run(context -> {
+          Assertions.assertThat(context).hasSingleBean(DefaultCredentialMonitorBean.class);
+          // The indicator listens for events from the created monitor, and has no monitor of its own ...
+          Assertions.assertThat(ReflectionTestUtils.getField(
+              context.getBean(CredentialMonitorHealthIndicator.class), "monitor")).isNull();
+        });
+  }
+
+  @Test
+  void testHealthEndpointSeveralMonitorBeans() {
+    this.contextRunner
+        .withConfiguration(AutoConfigurations.of(
+            SpringCredentialBundlesAutoConfiguration.class, ConvertersAutoConfiguration.class))
+        .withBean("m1", DefaultCredentialMonitorBean.class, () -> new DefaultCredentialMonitorBean(List.of()))
+        .withBean("m2", DefaultCredentialMonitorBean.class, () -> new DefaultCredentialMonitorBean(List.of()))
+        .withPropertyValues("credential.monitoring.health-endpoint-enabled=true")
+        .run(context -> {
+          Assertions.assertThat(context).hasNotFailed();
+          // The indicator runs its own monitor ...
+          Assertions.assertThat(ReflectionTestUtils.getField(
+              context.getBean(CredentialMonitorHealthIndicator.class), "monitor")).isNotNull();
+        });
+  }
+
 }
