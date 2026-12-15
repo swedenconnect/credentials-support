@@ -24,6 +24,7 @@ import se.swedenconnect.security.credential.config.properties.PemCredentialConfi
 import se.swedenconnect.security.credential.config.properties.StoreConfigurationProperties;
 import se.swedenconnect.security.credential.config.properties.StoreCredentialConfigurationProperties;
 import se.swedenconnect.security.credential.pkcs11.MockSunPkcs11Provider;
+import se.swedenconnect.security.credential.pkcs11.Pkcs11ConfigurationException;
 import se.swedenconnect.security.credential.pkcs11.Pkcs11CredentialTest;
 
 import java.security.KeyStoreException;
@@ -186,6 +187,104 @@ class ConfigurationCredentialBundleRegistrarTest {
 
     assertThrows(IllegalArgumentException.class, () -> ConfigurationCredentialBundleRegistrar.loadConfiguration(
         configuration, new DefaultConfigurationResourceLoader(), registry));
+  }
+
+  @Test
+  void testRegisterKeyStoreUnknownProvider() {
+    // Key store with an unknown provider ...
+    final CredentialBundlesConfigurationProperties configuration = new CredentialBundlesConfigurationProperties();
+    configuration.setKeystore(new HashMap<>());
+    configuration.getKeystore().put("ks", pkcs11Store());
+    assertRegisterFails(configuration, "'ks'", Pkcs11ConfigurationException.class);
+  }
+
+  @Test
+  void testRegisterKeyStoreNoPassword() {
+    // Key store without a password ...
+    final CredentialBundlesConfigurationProperties configuration = new CredentialBundlesConfigurationProperties();
+    configuration.setKeystore(new HashMap<>());
+    final StoreConfigurationProperties noPassword = new StoreConfigurationProperties();
+    noPassword.setLocation("classpath:rsa1.jks");
+    configuration.getKeystore().put("ks", noPassword);
+    assertRegisterFails(configuration, "'ks'", IllegalArgumentException.class);
+  }
+
+  @Test
+  void testRegisterPemNoPrivateKey() {
+    // PEM credential without a private key ...
+    final CredentialBundlesConfigurationProperties configuration = new CredentialBundlesConfigurationProperties();
+    configuration.setPem(new HashMap<>());
+    final PemCredentialConfigurationProperties pemConf = new PemCredentialConfigurationProperties();
+    pemConf.setCertificates("classpath:rsa1.crt");
+    configuration.getPem().put("pemcred", pemConf);
+    assertRegisterFails(configuration, "'pemcred'", IllegalArgumentException.class);
+  }
+
+  @Test
+  void testRegisterJksUnknownStoreReference() {
+    // JKS credential referring to a key store that does not exist ...
+    final CredentialBundlesConfigurationProperties configuration = new CredentialBundlesConfigurationProperties();
+    configuration.setJks(new HashMap<>());
+    final StoreCredentialConfigurationProperties refConf = new StoreCredentialConfigurationProperties();
+    refConf.setStoreReference("nope");
+    refConf.setKey(new StoreCredentialConfigurationProperties.KeyConfigurationProperties());
+    refConf.getKey().setAlias("test");
+    refConf.getKey().setKeyPassword("secret");
+    configuration.getJks().put("jkscred", refConf);
+    assertRegisterFails(configuration, "'jkscred'", NoSuchKeyStoreException.class);
+  }
+
+  @Test
+  void testRegisterJksInlineStoreUnknownProvider() {
+    // JKS credential with an inline key store with an unknown provider ...
+    final CredentialBundlesConfigurationProperties configuration = new CredentialBundlesConfigurationProperties();
+    configuration.setJks(new HashMap<>());
+    final StoreCredentialConfigurationProperties inlineConf = new StoreCredentialConfigurationProperties();
+    inlineConf.setStore(pkcs11Store());
+    inlineConf.setKey(new StoreCredentialConfigurationProperties.KeyConfigurationProperties());
+    inlineConf.getKey().setAlias("test");
+    inlineConf.getKey().setKeyPassword("secret");
+    configuration.getJks().put("jkscred", inlineConf);
+    assertRegisterFails(configuration, "'jkscred'", Pkcs11ConfigurationException.class);
+  }
+
+  @Test
+  void testRegisterJksNoKeyPassword() {
+    // JKS credential without a key password, using a store reference ...
+    final CredentialBundlesConfigurationProperties configuration = new CredentialBundlesConfigurationProperties();
+    configuration.setKeystore(new HashMap<>());
+    final StoreConfigurationProperties jksStore = new StoreConfigurationProperties();
+    jksStore.setLocation("classpath:rsa1.jks");
+    jksStore.setPassword("secret");
+    jksStore.setType("JKS");
+    configuration.getKeystore().put("ks", jksStore);
+    configuration.setJks(new HashMap<>());
+    final StoreCredentialConfigurationProperties noKeyPassword = new StoreCredentialConfigurationProperties();
+    noKeyPassword.setStoreReference("ks");
+    noKeyPassword.setKey(new StoreCredentialConfigurationProperties.KeyConfigurationProperties());
+    noKeyPassword.getKey().setAlias("test");
+    configuration.getJks().put("jkscred", noKeyPassword);
+    assertRegisterFails(configuration, "'jkscred'", IllegalArgumentException.class);
+  
+  }
+
+  private static StoreConfigurationProperties pkcs11Store() {
+    final StoreConfigurationProperties store = new StoreConfigurationProperties();
+    store.setType("PKCS11");
+    store.setProvider("NoSuchProvider");
+    store.setPassword("secret");
+    store.setPkcs11(new StoreConfigurationProperties.Pkcs11ConfigurationProperties());
+    store.getPkcs11().setConfigurationFile(Pkcs11CredentialTest.getAbsolutePath("cfg1.txt"));
+    return store;
+  }
+
+  private static void assertRegisterFails(final CredentialBundlesConfigurationProperties configuration,
+      final String entry, final Class<? extends Exception> cause) {
+    final IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
+        () -> ConfigurationCredentialBundleRegistrar.loadConfiguration(
+            configuration, new DefaultConfigurationResourceLoader(), new DefaultCredentialBundleRegistry()));
+    assertTrue(ex.getMessage().contains(entry), ex.getMessage());
+    assertTrue(cause.isInstance(ex.getCause()), String.valueOf(ex.getCause()));
   }
 
   @Test

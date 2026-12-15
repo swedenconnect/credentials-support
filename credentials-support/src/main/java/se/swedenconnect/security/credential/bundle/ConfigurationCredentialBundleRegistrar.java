@@ -26,6 +26,7 @@ import se.swedenconnect.security.credential.config.CredentialBundlesConfiguratio
 import se.swedenconnect.security.credential.config.DefaultConfigurationResourceLoader;
 import se.swedenconnect.security.credential.factory.KeyStoreFactory;
 import se.swedenconnect.security.credential.factory.PkiCredentialFactory;
+import se.swedenconnect.security.credential.pkcs11.Pkcs11ConfigurationException;
 import se.swedenconnect.security.credential.pkcs11.Pkcs11KeyStoreReloader;
 
 import java.io.IOException;
@@ -126,7 +127,8 @@ public class ConfigurationCredentialBundleRegistrar implements CredentialBundleR
               new FileBasedKeyStoreReloader(value.location().orElse(null), value.password(), this.resourceLoader));
         }
       }
-      catch (final KeyStoreException | NoSuchProviderException | IOException e) {
+      catch (final KeyStoreException | NoSuchProviderException | IOException | IllegalArgumentException
+                   | Pkcs11ConfigurationException e) {
         final String msg = "Error while loading key store for entry '%s' - %s".formatted(key, e.getMessage());
         log.info("{}", msg, e);
         throw new IllegalArgumentException(msg, e);
@@ -142,7 +144,7 @@ public class ConfigurationCredentialBundleRegistrar implements CredentialBundleR
         log.debug("Loaded credential for entry '{}', registering it ...", key);
         registry.registerCredential(key, credential);
       }
-      catch (final IOException | CertificateException | KeyException e) {
+      catch (final IOException | CertificateException | KeyException | IllegalArgumentException e) {
         final String msg = "Error while loading credential for entry '%s' - %s".formatted(key, e.getMessage());
         log.info("{}", msg, e);
         throw new IllegalArgumentException(msg, e);
@@ -157,7 +159,8 @@ public class ConfigurationCredentialBundleRegistrar implements CredentialBundleR
           log.debug("Loaded credential for entry '{}', registering it ...", key);
           registry.registerCredential(key, credential);
         }
-        catch (final IOException | KeyStoreException | NoSuchProviderException | CertificateException e) {
+        catch (final IOException | KeyStoreException | NoSuchProviderException | CertificateException
+                     | IllegalArgumentException | NoSuchKeyStoreException | Pkcs11ConfigurationException e) {
           final String msg = "Error while loading credential for entry '%s' - %s".formatted(key, e.getMessage());
           log.info("{}", msg, e);
           throw new IllegalArgumentException(msg, e);
