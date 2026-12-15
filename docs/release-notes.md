@@ -34,6 +34,8 @@
 
 - The certificate chain of a credential could be changed from outside the credential. For a PKCS#11 credential the returned list could be modified, and for credentials created with a certificate chain, later changes to the supplied list changed the credential. The chain is now copied and can not be modified. See [#149](https://github.com/swedenconnect/credentials-support/issues/149).
 
+- A [PkiCredentialCollection](https://github.com/swedenconnect/credentials-support/blob/main/credentials-support/src/main/java/se/swedenconnect/security/credential/PkiCredentialCollection.java) could be created with a `null` element, which made every later lookup fail. Such a list is now rejected when the collection is created. See [#151](https://github.com/swedenconnect/credentials-support/issues/151).
+
 ### 2.3.0
 
 **Date:** 2026-10-30

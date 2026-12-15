@@ -28,6 +28,7 @@ import java.security.KeyStoreException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -45,6 +46,17 @@ public class PkiCredentialCollectionTest {
     try (final InputStream inputStream = resource.getInputStream()) {
       this.keyStore = KeyStoreFactory.loadKeyStore(inputStream, "secret".toCharArray(), null, null);
     }
+  }
+
+  @Test
+  void testNullElementsRejected() {
+    final List<PkiCredential> withNull = Arrays.asList(this.getCredential("rsa"), null);
+    final NullPointerException ex = Assertions.assertThrows(NullPointerException.class,
+        () -> new PkiCredentialCollection(withNull));
+    Assertions.assertEquals("credentials must not contain null", ex.getMessage());
+
+    // A list that can not hold null is accepted ...
+    Assertions.assertDoesNotThrow(() -> new PkiCredentialCollection(List.of(this.getCredential("rsa"))));
   }
 
   @Test
